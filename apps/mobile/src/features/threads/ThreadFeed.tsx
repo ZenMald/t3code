@@ -3315,8 +3315,10 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
         video: "video" in media ? media.video : (live?.video ?? null),
       };
     });
-  const openExpandedVideo = (video: MediaVideoPreviewSource) =>
+  const openExpandedVideo = (video: MediaVideoPreviewSource) => {
+    markdownLinkRequest.current?.abort();
     openPreview(markdownLinkScope, { video });
+  };
   const closeFilePreview = () =>
     setPreview((current) => (current === null ? null : { ...current, file: null }));
   const closeVideoPreview = () =>

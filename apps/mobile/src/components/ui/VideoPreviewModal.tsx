@@ -182,6 +182,26 @@ function OpenVideoPreviewModal(props: {
               <T>Loading video...</T>
             </AppText>
           </View>
+        ) : playback.uri === null && playback.unavailable ? (
+          <View className="flex-1 items-center justify-center gap-3 px-6">
+            <AppText className="text-center text-sm text-white/80">
+              {playback.unavailableDetail
+                ? gt`Video unavailable. ${{ detail: playback.unavailableDetail }}`
+                : gt`Video unavailable`}
+            </AppText>
+            {playback.resolvePlaybackUri && !playback.unavailableDetail ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={gt`Retry video`}
+                onPress={() => void playback.resolvePlaybackUri?.()}
+                className="min-h-[44px] justify-center rounded-xl bg-white/15 px-4 active:opacity-70 android:min-h-[48px]"
+              >
+                <AppText className="font-t3-medium text-sm text-white">
+                  <T>Retry</T>
+                </AppText>
+              </Pressable>
+            ) : null}
+          </View>
         ) : (
           <MediaVideoPlayer
             uri={playback.uri}

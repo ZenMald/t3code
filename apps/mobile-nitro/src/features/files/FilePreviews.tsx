@@ -19,7 +19,6 @@ import { useTheme } from "../../ui/theme.ts";
 import {
   alert,
   confirmAlert,
-  hideToast,
   impactHaptic,
   mediaLibraryKind,
   saveToMediaLibrary,
@@ -158,13 +157,15 @@ export async function saveMediaUrlToLibrary(
     impactHaptic();
     if (Platform.OS === "ios") {
       clearTimeout(savedToastTimer);
-      showToast({
+      const dismiss = showToast({
         message: resolve(msg("Saved to Photos")),
         actionTitle: "",
         onAction: () => {},
-        onDismiss: () => {},
+        onDismiss: () => {
+          clearTimeout(savedToastTimer);
+        },
       });
-      savedToastTimer = setTimeout(hideToast, SAVED_TOAST_MS);
+      savedToastTimer = setTimeout(dismiss, SAVED_TOAST_MS);
     }
     return true;
   } catch (error: unknown) {
@@ -224,7 +225,11 @@ export async function shareMediaUrl(
       await confirmShareLinkForLargeVideo(url, resolve);
       return;
     }
-    await shareFile(bytes, fileName);
+    const shared = await shareFile(bytes, fileName);
+    // On iOS `false` also means the user dismissed the share sheet; on Android it only reports failure.
+    if (!shared && Platform.OS === "android") {
+      throw new Error(resolve(msg("Try again.")));
+    }
   } catch (error: unknown) {
     alert(
       resolve(msg("Could not share file")),
