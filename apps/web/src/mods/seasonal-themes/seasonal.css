@@ -1,0 +1,7 @@
+/* Remove the opaque rectangular surface-glass cutout under the rounded composer card
+   when a seasonal theme is active so the bottom-footer scene blends seamlessly. */
+[data-chat-composer-overlay]:has([data-mod-seasonal-theme]) [data-slot="composer-context-strip"] {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
