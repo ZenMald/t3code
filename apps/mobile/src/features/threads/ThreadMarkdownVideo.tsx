@@ -11,6 +11,10 @@ import {
 export const ThreadMediaVisibleContext = createContext(false);
 /** Asks the feed to keep this row out of list recycling while its media holds playback state. */
 export const ThreadMediaRetainContext = createContext<(retained: boolean) => void>(() => {});
+/** Opens an inline video in the screen's full-screen VideoPreviewModal. */
+export const ThreadVideoExpandContext = createContext<
+  ((source: MediaVideoPreviewSource) => void) | null
+>(null);
 
 export function ThreadMarkdownVideo(props: {
   readonly source: MediaVideoPreviewSource;
@@ -18,12 +22,16 @@ export function ThreadMarkdownVideo(props: {
   readonly thumbnailKey?: string;
   readonly thumbnailVisible?: boolean;
   readonly onPlaybackStart?: () => void;
+  readonly onExpand?: (() => void) | undefined;
   readonly borderRadius?: number;
 }) {
   const gt = useGT();
   const { source } = props;
   const feedVisible = useContext(ThreadMediaVisibleContext);
+  const expandFromContext = useContext(ThreadVideoExpandContext);
   const visible = props.thumbnailVisible ?? feedVisible;
+  const onExpand =
+    props.onExpand ?? (expandFromContext ? () => expandFromContext(source) : undefined);
   const thumbnailKey = props.thumbnailKey ?? mediaVideoThumbnailKey(source);
   const asset = useAssetUrlState(
     "environmentId" in source ? source.environmentId : null,
@@ -55,6 +63,7 @@ export function ThreadMarkdownVideo(props: {
           : undefined
       }
       actionsSource={source.actionsSource}
+      onExpand={onExpand}
       borderRadius={props.borderRadius}
     />
   );

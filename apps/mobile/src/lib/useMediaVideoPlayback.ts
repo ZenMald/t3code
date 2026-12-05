@@ -8,12 +8,19 @@ import { useFullscreenVideoOpen, useMediaAudioSessionHold } from "./videoAudioSe
 
 export function useMediaVideoPlayback(
   player: VideoPlayer,
-  options: { readonly paused: boolean; readonly visible?: boolean },
+  options: {
+    readonly paused: boolean;
+    readonly visible?: boolean;
+    readonly inFullscreenModal?: boolean;
+  },
   playback: { play(): Promise<void>; pause(): void },
 ) {
   const focused = useIsFocused();
   const fullscreenVideoOpen = useFullscreenVideoOpen();
-  const paused = options.paused || fullscreenVideoOpen || options.visible === false;
+  const paused =
+    options.paused ||
+    (!options.inFullscreenModal && fullscreenVideoOpen) ||
+    options.visible === false;
   const active = useRef(focused && !paused && AppState.currentState === "active");
   const fullscreen = useRef(false);
   const interruption = useRef(0);

@@ -10772,10 +10772,6 @@
   "186ef432c5937f1f": "Spara eller dela video",
   "ac097d282bf06fab": "Öppnar delningsbladet...",
   "694bf6d358938305": "Läser in video...",
-  "4b79928cebde1360": "Återanslut till miljön och öppna videon igen.",
-  "a1a79b14515e8dba": "Kunde inte läsa in videon. Kontrollera anslutningen och försök igen.",
-  "df9802dc2391f80d": "Kunde inte öppna videon",
-  "1f38fd1449f594cc": "Videon kunde inte läsas in eller spelas upp. Kontrollera anslutningen, eller tryck och håll på videon för att spara eller dela originalet.",
   "25d449961765212f": "Kunde inte läsa aviseringsbehörigheter.",
   "e2609c7786505d7f": "Kunde inte begära aviseringsbehörigheter.",
   "6a23e2b2e563f467": "Agentaviseringar",
@@ -13393,5 +13389,12 @@
         "other": ["Försökte kontrollera MCP-servrar ", ["count"], " gånger"]
       }
     ]
-  ]
+  ],
+  "206e7ded56e57bd0": "Sparat i Bilder",
+  "3ddbe29369a0f958": "Videon är för stor för att delas som fil",
+  "83eb023509d8d7e6": "Videor över 50 MB kan inte delas direkt. Spara den i Bilder i stället eller dela en tillfällig länk (mottagarna måste kunna nå den här servern).",
+  "9c628cb3fde9da73": "Videor över 50 MB kan inte delas direkt. Spara den på enheten i stället eller dela en tillfällig länk (mottagarna måste kunna nå den här servern).",
+  "c8e72948aaef7156": "Sparad",
+  "d7607321ec3bd1a8": "Spara",
+  "6c2d7560f06ab8b3": "Helskärm"
 }

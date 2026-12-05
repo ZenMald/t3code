@@ -10661,10 +10661,6 @@
   "186ef432c5937f1f": "Save or share video",
   "ac097d282bf06fab": "Opening share sheet...",
   "694bf6d358938305": "Loading video...",
-  "4b79928cebde1360": "Reconnect to this environment and open the video again.",
-  "a1a79b14515e8dba": "Could not load this video. Check the connection and try again.",
-  "df9802dc2391f80d": "Could not open video",
-  "1f38fd1449f594cc": "This video couldn't be loaded or played. Check the connection, or touch and hold the video to save or share the original.",
   "25d449961765212f": "Failed to read notification permissions.",
   "e2609c7786505d7f": "Failed to request notification permissions.",
   "6a23e2b2e563f467": "Agent alerts",
@@ -13320,5 +13316,12 @@
         "other": ["Tried to check MCP servers ", ["count"], " times"]
       }
     ]
-  ]
+  ],
+  "206e7ded56e57bd0": "Saved to Photos",
+  "3ddbe29369a0f958": "Video is too large to share as a file",
+  "83eb023509d8d7e6": "Videos over 50 MB cannot be shared directly. Save it to Photos instead, or share a temporary link (recipients must be able to reach this server).",
+  "9c628cb3fde9da73": "Videos over 50 MB cannot be shared directly. Save it to your device instead, or share a temporary link (recipients must be able to reach this server).",
+  "c8e72948aaef7156": "Saved",
+  "d7607321ec3bd1a8": "Save",
+  "6c2d7560f06ab8b3": "Full screen"
 }

@@ -10853,10 +10853,6 @@
   "186ef432c5937f1f": "Guardar o compartir vídeo",
   "ac097d282bf06fab": "Abriendo la hoja para compartir...",
   "694bf6d358938305": "Cargando vídeo...",
-  "4b79928cebde1360": "Vuelve a conectarte a este entorno y abre el vídeo de nuevo.",
-  "a1a79b14515e8dba": "No se pudo cargar este vídeo. Revisa la conexión e inténtalo de nuevo.",
-  "df9802dc2391f80d": "No se pudo abrir el vídeo",
-  "1f38fd1449f594cc": "No se pudo cargar ni reproducir este vídeo. Revisa la conexión o mantén pulsado el vídeo para guardar o compartir el original.",
   "25d449961765212f": "No se pudieron leer los permisos de notificaciones.",
   "e2609c7786505d7f": "No se pudieron solicitar los permisos de notificaciones.",
   "6a23e2b2e563f467": "Alertas de agentes",
@@ -13535,5 +13531,12 @@
         "other": ["Intentó revisar los servidores MCP ", ["count"], " veces"]
       }
     ]
-  ]
+  ],
+  "206e7ded56e57bd0": "Guardado en Fotos",
+  "3ddbe29369a0f958": "El video es demasiado grande para compartirlo como archivo",
+  "83eb023509d8d7e6": "Los videos de más de 50 MB no se pueden compartir directamente. Guárdalo en Fotos o comparte un enlace temporal (los destinatarios deben poder acceder a este servidor).",
+  "9c628cb3fde9da73": "Los videos de más de 50 MB no se pueden compartir directamente. Guárdalo en tu dispositivo o comparte un enlace temporal (los destinatarios deben poder acceder a este servidor).",
+  "c8e72948aaef7156": "Guardado",
+  "d7607321ec3bd1a8": "Guardar",
+  "6c2d7560f06ab8b3": "Pantalla completa"
 }

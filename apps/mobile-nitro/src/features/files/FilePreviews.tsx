@@ -18,10 +18,14 @@ import { useSafeArea } from "../../ui/safeArea.ts";
 import { useTheme } from "../../ui/theme.ts";
 import {
   alert,
+  confirmAlert,
+  hideToast,
   impactHaptic,
   mediaLibraryKind,
   saveToMediaLibrary,
+  shareFile,
   shareUrl,
+  showToast,
 } from "../../ui/uikit.ts";
 import { ListMessage } from "../forge/ForgeUI.tsx";
 
@@ -93,7 +97,26 @@ export interface UrlMediaInfo {
   readonly mimeType?: string | undefined;
 }
 
-function inferMediaMimeType(name: string, url: string, mimeType?: string): string | null {
+const SHARE_FILE_MAX_BYTES = 50 * 1024 * 1024;
+const SAVED_TOAST_MS = 2_500;
+let savedToastTimer: ReturnType<typeof setTimeout> | undefined;
+
+const SHARE_EXTENSION_BY_MIME_TYPE: Readonly<Record<string, string>> = {
+  "video/mp4": ".mp4",
+  "video/quicktime": ".mov",
+  "video/x-m4v": ".m4v",
+  "video/webm": ".webm",
+  "video/x-matroska": ".mkv",
+  "video/3gpp": ".3gp",
+  "image/png": ".png",
+  "image/jpeg": ".jpg",
+  "image/gif": ".gif",
+  "image/webp": ".webp",
+  "image/heic": ".heic",
+  "image/heif": ".heif",
+};
+
+export function inferMediaMimeType(name: string, url: string, mimeType?: string): string | null {
   if (mimeType && mimeType.trim().length > 0) return mimeType;
   const fromName = imageMimeType({ name, mimeType: "" }) ?? videoMimeType({ name, mimeType: "" });
   if (fromName !== null) return fromName;
@@ -107,11 +130,115 @@ function inferMediaMimeType(name: string, url: string, mimeType?: string): strin
   }
 }
 
+function fileNameWithExtension(name: string, mimeType: string | null): string {
+  const base = name.split(/[\\/]/).at(-1)?.trim() || "media";
+  if (/\.[a-z0-9]{1,16}$/i.test(base) && !base.startsWith(".")) return base;
+  const baseMime = mimeType?.split(";", 1)[0]?.trim().toLowerCase() ?? "";
+  const ext = SHARE_EXTENSION_BY_MIME_TYPE[baseMime] ?? "";
+  return `${base}${ext}`;
+}
+
+export async function saveMediaUrlToLibrary(
+  url: string,
+  media: UrlMediaInfo,
+  resolve: MessageResolver,
+): Promise<boolean> {
+  const mimeType = inferMediaMimeType(media.name, url, media.mimeType);
+  const libraryKind = mimeType ? mediaLibraryKind(mimeType) : null;
+  if (libraryKind === null || mimeType === null) return false;
+  const folder = libraryKind === "video" ? "Movies/T3 Code" : "Pictures/T3 Code";
+  const toastMessage = Platform.OS === "android" ? resolve(msg`Saved to ${{ folder }}`) : "";
+  try {
+    await saveToMediaLibrary(
+      url,
+      mimeType,
+      fileNameWithExtension(media.name, mimeType),
+      toastMessage,
+    );
+    impactHaptic();
+    if (Platform.OS === "ios") {
+      clearTimeout(savedToastTimer);
+      showToast({
+        message: resolve(msg("Saved to Photos")),
+        actionTitle: "",
+        onAction: () => {},
+        onDismiss: () => {},
+      });
+      savedToastTimer = setTimeout(hideToast, SAVED_TOAST_MS);
+    }
+    return true;
+  } catch (error: unknown) {
+    alert(
+      libraryKind === "video"
+        ? resolve(msg("Could not save video"))
+        : resolve(msg("Could not save image")),
+      error instanceof Error ? error.message : resolve(msg("Try again.")),
+    );
+    return false;
+  }
+}
+
+async function confirmShareLinkForLargeVideo(url: string, resolve: MessageResolver): Promise<void> {
+  const confirmed = await confirmAlert({
+    title: resolve(msg("Video is too large to share as a file")),
+    message:
+      Platform.OS === "ios"
+        ? resolve(
+            msg(
+              "Videos over 50 MB cannot be shared directly. Save it to Photos instead, or share a temporary link (recipients must be able to reach this server).",
+            ),
+          )
+        : resolve(
+            msg(
+              "Videos over 50 MB cannot be shared directly. Save it to your device instead, or share a temporary link (recipients must be able to reach this server).",
+            ),
+          ),
+    confirmTitle: resolve(msg("Share link")),
+  });
+  if (confirmed) shareUrl(url);
+}
+
+export async function shareMediaUrl(
+  url: string,
+  media: UrlMediaInfo | undefined,
+  resolve: MessageResolver,
+): Promise<void> {
+  if (media === undefined) {
+    shareUrl(url);
+    return;
+  }
+  const mimeType = inferMediaMimeType(media.name, url, media.mimeType);
+  const fileName = fileNameWithExtension(media.name, mimeType);
+  try {
+    const response = await fetch(url);
+    if (!response.ok)
+      throw new Error(resolve(msg("The file could not be loaded. Reconnect and try again.")));
+    const contentLength = Number(response.headers.get("content-length") ?? "0");
+    if (Number.isFinite(contentLength) && contentLength > SHARE_FILE_MAX_BYTES) {
+      void response.body?.cancel?.().catch(() => {});
+      await confirmShareLinkForLargeVideo(url, resolve);
+      return;
+    }
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (bytes.byteLength > SHARE_FILE_MAX_BYTES) {
+      await confirmShareLinkForLargeVideo(url, resolve);
+      return;
+    }
+    await shareFile(bytes, fileName);
+  } catch (error: unknown) {
+    alert(
+      resolve(msg("Could not share file")),
+      error instanceof Error ? error.message : resolve(msg("Try again.")),
+    );
+  }
+}
+
 /** The menu items for a file's signed URL, like apps/mobile's media actions. */
 export function urlMenuItems(url: string | null, resolve: MessageResolver, media?: UrlMediaInfo) {
   if (url === null) return [];
   const mimeType = media ? inferMediaMimeType(media.name, url, media.mimeType) : null;
   const libraryKind = mimeType ? mediaLibraryKind(mimeType) : null;
+  const isVideo = mimeType !== null && mimeType.toLowerCase().startsWith("video/");
   const saveItem =
     libraryKind !== null && mimeType !== null && media !== undefined
       ? [
@@ -121,22 +248,7 @@ export function urlMenuItems(url: string | null, resolve: MessageResolver, media
               libraryKind === "video" ? resolve(msg("Save video")) : resolve(msg("Save image")),
             icon: "tray.and.arrow.down",
             onPress: () => {
-              const folder = libraryKind === "video" ? "Movies/T3 Code" : "Pictures/T3 Code";
-              const toastMessage =
-                Platform.OS === "android" ? resolve(msg`Saved to ${{ folder }}`) : "";
-              void saveToMediaLibrary(url, mimeType, media.name, toastMessage).then(
-                () => {
-                  impactHaptic();
-                },
-                (error: unknown) => {
-                  void alert(
-                    libraryKind === "video"
-                      ? resolve(msg("Could not save video"))
-                      : resolve(msg("Could not save image")),
-                    error instanceof Error ? error.message : resolve(msg("Try again.")),
-                  );
-                },
-              );
+              void saveMediaUrlToLibrary(url, media, resolve);
             },
           },
         ]
@@ -150,7 +262,10 @@ export function urlMenuItems(url: string | null, resolve: MessageResolver, media
           ? resolve(msg({ context: "verb, opens the system share sheet" })`Share`)
           : resolve(msg("Save or share")),
       icon: "square.and.arrow.up",
-      onPress: () => shareUrl(url),
+      onPress: () => {
+        if (isVideo && media !== undefined) void shareMediaUrl(url, media, resolve);
+        else shareUrl(url);
+      },
     },
     {
       id: "open",

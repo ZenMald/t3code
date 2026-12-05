@@ -11804,10 +11804,6 @@
   "186ef432c5937f1f": "Zapisz lub udostępnij wideo",
   "ac097d282bf06fab": "Otwieranie arkusza udostępniania...",
   "694bf6d358938305": "Ładowanie wideo...",
-  "4b79928cebde1360": "Połącz się ponownie z tym środowiskiem i otwórz wideo ponownie.",
-  "a1a79b14515e8dba": "Nie udało się wczytać tego wideo. Sprawdź połączenie i spróbuj ponownie.",
-  "df9802dc2391f80d": "Nie udało się otworzyć wideo",
-  "1f38fd1449f594cc": "Nie udało się wczytać lub odtworzyć tego wideo. Sprawdź połączenie albo dotknij i przytrzymaj wideo, aby zapisać lub udostępnić oryginał.",
   "25d449961765212f": "Nie udało się odczytać uprawnień do powiadomień.",
   "e2609c7786505d7f": "Nie udało się poprosić o uprawnienia do powiadomień.",
   "6a23e2b2e563f467": "Alerty agentów",
@@ -14588,5 +14584,12 @@
         "other": ["Próbowano sprawdzić serwery MCP ", ["count"], " razy"]
       }
     ]
-  ]
+  ],
+  "206e7ded56e57bd0": "Zapisano w Zdjęciach",
+  "3ddbe29369a0f958": "Wideo jest za duże, aby udostępnić je jako plik",
+  "83eb023509d8d7e6": "Nie można bezpośrednio udostępniać filmów większych niż 50 MB. Zapisz je w Zdjęciach lub udostępnij tymczasowy link (odbiorcy muszą mieć dostęp do tego serwera).",
+  "9c628cb3fde9da73": "Nie można bezpośrednio udostępniać filmów większych niż 50 MB. Zapisz je na urządzeniu lub udostępnij tymczasowy link (odbiorcy muszą mieć dostęp do tego serwera).",
+  "c8e72948aaef7156": "Zapisano",
+  "d7607321ec3bd1a8": "Zapisz",
+  "6c2d7560f06ab8b3": "Pełny ekran"
 }

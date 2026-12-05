@@ -148,16 +148,18 @@ export function FileMarkdownPreview(props: {
     }
     if (media?.access === "direct") {
       if (media.kind === "video") {
+        const directVideoSource = {
+          type: "media" as const,
+          name: media.name,
+          mimeType: media.mimeType,
+          uri: normalizeNativeMarkdownUrl(media.uri),
+          actionsSource: preview?.source.actionsSource,
+        };
         return (
           <ThreadMarkdownVideo
-            source={{
-              type: "media",
-              name: media.name,
-              mimeType: media.mimeType,
-              uri: normalizeNativeMarkdownUrl(media.uri),
-              actionsSource: preview?.source.actionsSource,
-            }}
+            source={directVideoSource}
             thumbnailVisible
+            onExpand={() => setExpandedVideo(directVideoSource)}
           />
         );
       }
@@ -178,7 +180,11 @@ export function FileMarkdownPreview(props: {
     }
     if (media.kind === "video") {
       return preview?.kind === "video" ? (
-        <ThreadMarkdownVideo source={preview.source} thumbnailVisible />
+        <ThreadMarkdownVideo
+          source={preview.source}
+          thumbnailVisible
+          onExpand={() => setExpandedVideo(preview.source)}
+        />
       ) : (
         <ThreadMarkdownImageUnavailable alt={image.alt} />
       );
