@@ -56,14 +56,20 @@ try {
 
     if ($Build) {
         Write-Host "Installing dependencies..." -ForegroundColor Cyan
-        pnpm install
+        corepack pnpm install
         if ($LASTEXITCODE -ne 0) { throw "pnpm install failed." }
 
-        Write-Host "Building Windows x64 desktop installer..." -ForegroundColor Cyan
-        pnpm dist:desktop:win:x64
-        if ($LASTEXITCODE -ne 0) { throw "Desktop build failed." }
+        Write-Host "Building custom web frontend (apps/web/dist)..." -ForegroundColor Cyan
+        Push-Location (Join-Path $repoRoot "apps\web")
+        try {
+            & (Join-Path $repoRoot "node_modules\.bin\vp.cmd") build
+            if ($LASTEXITCODE -ne 0) { throw "Web frontend build failed." }
+        }
+        finally {
+            Pop-Location
+        }
 
-        Write-Host "Build completed!" -ForegroundColor Green
+        Write-Host "Build completed! Official T3 Code will auto-reload apps\web\dist." -ForegroundColor Green
     }
 }
 finally {

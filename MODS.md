@@ -29,32 +29,47 @@ This repository (`ZenMald/t3code`) is a **thin patch-stack fork** of `pingdotgg/
 
 ---
 
+## Using with Official T3 Code Desktop (`v0.1.16+`)
+
+Because all active mods are **web-only**, you do **not** need to compile a custom Electron installer. Install the official T3 Code desktop app and load this repo's built web frontend directly:
+
+1. Build the custom frontend:
+   ```powershell
+   corepack pnpm install
+   cd apps/web
+   ..\..\node_modules\.bin\vp.cmd build
+   ```
+   _(Or run `..\..\node_modules\.bin\vp.cmd build --watch` to rebuild automatically on edits.)_
+2. In the official T3 Code desktop app, tap **Alt** to show the menu bar and choose **View → Use Custom Frontend…** (or open the command palette and run **Use Custom Frontend…**).
+3. Paste `D:\Projects\t3code-mods\apps\web\dist` and click **Trust and Use**.
+   - T3 Code watches `apps/web/dist` and reloads automatically whenever you rebuild.
+   - To revert at any time, choose **View → Restore Bundled Frontend**.
+
+---
+
 ## Updating to a New Upstream Release
 
 ### Standard update (PowerShell)
 
 ```powershell
-# Rebase `personal` onto the latest stable release tag
-.\scripts\update-mods.ps1
+# Rebase `personal` onto the latest stable release tag and rebuild apps/web/dist
+.\scripts\update-mods.ps1 -Build
 
-# Rebase onto a specific tag or branch, then install & build the Windows installer
-.\scripts\update-mods.ps1 -TargetRef v0.1.15 -Build
+# Rebase onto a specific tag matching your installed desktop version
+.\scripts\update-mods.ps1 -TargetRef v0.1.16 -Build
 ```
 
 ### Agent-assisted update (if a hook conflicts)
 
 Open a thread in this project and tell the agent:
 
-> Read `MODS.md`, fetch `upstream`, rebase `personal` onto the latest stable `v*` tag, resolve any hook conflicts by keeping our isolated `mods/` files intact, and run typecheck/build.
+> Read `MODS.md`, fetch `upstream`, rebase `personal` onto the tag matching my installed T3 Code version, resolve any hook conflicts by keeping our isolated `mods/` files intact, and rebuild `apps/web/dist`.
 
 ---
 
 ## Local Dev & Build Commands
 
-- **Install dependencies:** `pnpm install`
-- **Run desktop app in dev mode:** `pnpm dev:desktop`
-- **Build desktop app:** `pnpm build:desktop`
-- **Build Windows x64 installer (NSIS):** `pnpm dist:desktop:win:x64`
-- **Typecheck:** `pnpm typecheck`
-
-> Note: Check `engines.node` in `package.json` if a build complains about Node version mismatches.
+- **Install dependencies:** `corepack pnpm install`
+- **Build custom web frontend:** `cd apps/web; ..\..\node_modules\.bin\vp.cmd build` (add `--watch` for live rebuilds)
+- **Live Vite dev server (optional):** `.\node_modules\.bin\vp.cmd run dev:web`
+- **Check changed files:** `.\node_modules\.bin\vp.cmd run check:changed`
