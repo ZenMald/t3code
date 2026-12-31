@@ -76,6 +76,7 @@ import {
 } from "../../providerInstances";
 import { providerModelKey, sortProviderModelItems } from "../../modelOrdering";
 import { hasRuntimeModelCatalog } from "../../providerModels";
+import { useHermesOpenRouterModels } from "~/mods/hermes-openrouter-models/useHermesOpenRouterModels";
 import { LabIcon } from "~/mods/model-picker-meta/LabIcon";
 
 type ModelPickerItem = {
@@ -382,7 +383,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   const {
     searchInputRef,
     keybindings: providedKeybindings,
-    modelOptionsByInstance,
+    modelOptionsByInstance: baseModelOptionsByInstance,
     instanceEntries,
     getModelDisabledReason,
     onInstanceModelChange,
@@ -390,6 +391,12 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     onRequestClose,
     onOpenProviderSetup,
   } = props;
+  const { modelOptionsByInstance, mergeSubProviders, ensureModelRegistered, renderFilterBar } =
+    useHermesOpenRouterModels({
+      environmentId: props.environmentId,
+      instanceEntries,
+      baseModelOptionsByInstance,
+    });
   const [searchQuery, setSearchQuery] = useState("");
   const modelListRef = useRef<LegendListRef | null>(null);
   const pickerContentRef = useRef<HTMLDivElement>(null);
@@ -549,6 +556,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     }
     const resolvedModel = resolveSelectableModel(entry.driverKind, modelSlug, options);
     if (!resolvedModel) return null;
+    ensureModelRegistered(instanceId, resolvedModel);
     if (additive && onToggleModel) {
       onToggleModel(instanceId, resolvedModel);
     } else {
@@ -638,11 +646,13 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     return out;
   })();
 
-  const subProvidersByInstance = new Map(
-    instanceEntries.flatMap((entry) =>
-      entry.snapshot.subProviders?.length
-        ? [[entry.instanceId, entry.snapshot.subProviders] as const]
-        : [],
+  const subProvidersByInstance = mergeSubProviders(
+    new Map(
+      instanceEntries.flatMap((entry) =>
+        entry.snapshot.subProviders?.length
+          ? [[entry.instanceId, entry.snapshot.subProviders] as const]
+          : [],
+      ),
     ),
   );
   const isLocked = lockedProvider !== null;
@@ -968,8 +978,8 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
       <div
         ref={pickerContentRef}
         className={cn(
-          "relative flex w-screen max-w-108 flex-row overflow-hidden",
-          props.docked ? "max-sm:h-56 max-sm:w-full max-sm:max-w-none" : "max-h-86.5",
+          "relative flex w-screen max-w-120 flex-row overflow-hidden",
+          props.docked ? "max-sm:h-56 max-sm:w-full max-sm:max-w-none" : "max-h-112",
         )}
         // Docked, the popup sets the height; a minimum here would overflow short windows.
         style={
@@ -978,7 +988,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
             : isSearching
               ? { height: searchHeight }
               : {
-                  minHeight: `min(calc(var(--spacing) * ${tallestTabUnits + LIST_CHROME_UNITS} + 1px), calc(var(--spacing) * 86.5))`,
+                  minHeight: `min(calc(var(--spacing) * ${tallestTabUnits + LIST_CHROME_UNITS} + 1px), calc(var(--spacing) * 112))`,
                 }
         }
         data-model-picker-content="true"
@@ -1145,6 +1155,8 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
               onMouseDown={(e) => e.stopPropagation()}
               onTouchStart={(e) => e.stopPropagation()}
             />
+
+            {renderFilterBar(selectedInstanceId)}
 
             <ModelPickerList
               listRef={modelListRef}
