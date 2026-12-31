@@ -1635,8 +1635,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
       >
         <div
           ref={observeLaneWidth}
-          // An HTML preview can run wider than this lane, which stays the chat column's width.
-          className={cn("chat-content-lane", item.kind !== "html-render" && "overflow-x-clip")}
+          // An HTML preview or widened markdown table can run wider than this lane, which stays the chat column's width.
+          className={cn(
+            "chat-content-lane",
+            item.kind !== "html-render" && item.kind !== "message" && "overflow-x-clip",
+          )}
           data-timeline-root="true"
         >
           <AudioPreviewUnmountContext value={onAudioUnmount}>

@@ -40,6 +40,7 @@ import { TypographySection } from "./TypographySettings";
 import { ThreadDetailsItemsRow } from "./ThreadDetailsItemsRow";
 import { SidebarRowLayoutRow } from "./SidebarRowLayoutRow";
 import { SeasonalThemesSettingsRow } from "../../mods/seasonal-themes/SeasonalThemesSettingsRow";
+import { ChatWidthSettingsRows } from "../../mods/chat-width/ChatWidthSettingsRows";
 
 const ENVIRONMENT_IDENTIFICATION_LABELS: Record<EnvironmentIdentificationMode, string> = {
   artwork: msg("Artwork"),
@@ -304,6 +305,7 @@ export function AppearanceSettingsPanel() {
             </div>
           }
         />
+        <ChatWidthSettingsRows />
         <SettingsRow
           {...searchableSetting("html-preview-width")}
           description={gt`Let HTML previews in a chat grow wider than its messages, which stay centered.`}

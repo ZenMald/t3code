@@ -472,6 +472,7 @@ import {
   makeThreadErrorSetter,
 } from "./ChatView.logic";
 import { SeasonalComposerOverlay } from "../mods/seasonal-themes/SeasonalComposerOverlay";
+import { ChatWidthLaneHandle } from "../mods/chat-width/ChatWidthLaneHandle";
 
 const EMPTY_PROVIDERS: ServerProvider[] = [];
 const ACTIVE_RUN_STATUSES: ReadonlySet<string> = new Set([
@@ -4233,6 +4234,7 @@ export default function ChatView(props: ChatViewProps) {
                   onScrollToEnd={() => scrollToEnd(true)}
                 />
               )}
+              <ChatWidthLaneHandle />
             </div>
 
             <div
