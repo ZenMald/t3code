@@ -772,6 +772,42 @@ export interface AcpAdapterV2Flavor {
   ) => AcpAdapterV2SubagentUpdate | undefined;
   readonly isProvisionalSubagentTool?: (toolCall: AcpToolCallState) => boolean;
   readonly normalizeToolCall?: (toolCall: AcpToolCallState) => AcpToolCallState;
+  readonly enrichFileChange?: (input: {
+    readonly sessionId: string;
+    readonly toolCall: AcpToolCallState;
+    readonly item: Extract<OrchestrationV2TurnItem, { readonly type: "file_change" }>;
+  }) => Effect.Effect<
+    | {
+        readonly fileName?: string | undefined;
+        readonly additions?: number | undefined;
+        readonly deletions?: number | undefined;
+        readonly diffStr?: string | undefined;
+        readonly changes?:
+          | Extract<OrchestrationV2TurnItem, { readonly type: "file_change" }>["changes"]
+          | undefined;
+      }
+    | undefined
+  >;
+  readonly onCommandStart?: (input: {
+    readonly sessionId: string;
+    readonly toolCall: AcpToolCallState;
+    readonly cwd: string | undefined;
+  }) => Effect.Effect<void>;
+  readonly detectCommandFileDeletes?: (input: {
+    readonly sessionId: string;
+    readonly toolCall: AcpToolCallState;
+    readonly cwd: string | undefined;
+  }) => Effect.Effect<
+    ReadonlyArray<{
+      readonly fileName: string;
+      readonly additions?: number | undefined;
+      readonly deletions?: number | undefined;
+      readonly diffStr?: string | undefined;
+      readonly changes?:
+        | Extract<OrchestrationV2TurnItem, { readonly type: "file_change" }>["changes"]
+        | undefined;
+    }>
+  >;
   readonly isCancelledToolCall?: (payload: unknown) => boolean;
   readonly extractProposedPlanMarkdown?: (toolCall: AcpToolCallState) => string | undefined;
   readonly extractBackgroundTaskId?: (toolCall: AcpToolCallState) => string | undefined;
@@ -5120,7 +5156,7 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
                 commandExitCode(rawOutput) !== undefined;
               const projectAsCommandExecution = inputVariant === "monitor" || outputIsBashResult;
               const mcpIdentity = extractMcpToolCallIdentity(toolCall);
-              const turnItem: OrchestrationV2TurnItem =
+              let turnItem: OrchestrationV2TurnItem =
                 mcpIdentity !== undefined
                   ? {
                       ...base,
@@ -5158,6 +5194,32 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
                       projectAsCommandExecution,
                       inputVariant,
                     });
+              if (
+                turnItem.type === "file_change" &&
+                turnItem.status === "completed" &&
+                turnItem.additions === undefined &&
+                turnItem.deletions === undefined &&
+                subagent.childSessionId !== null &&
+                flavor.enrichFileChange !== undefined
+              ) {
+                const enriched = yield* flavor
+                  .enrichFileChange({
+                    sessionId: subagent.childSessionId,
+                    toolCall,
+                    item: turnItem,
+                  })
+                  .pipe(Effect.orElseSucceed(() => undefined));
+                if (enriched !== undefined) {
+                  turnItem = {
+                    ...turnItem,
+                    ...(enriched.fileName === undefined ? {} : { fileName: enriched.fileName }),
+                    ...(enriched.additions === undefined ? {} : { additions: enriched.additions }),
+                    ...(enriched.deletions === undefined ? {} : { deletions: enriched.deletions }),
+                    ...(enriched.diffStr === undefined ? {} : { diffStr: enriched.diffStr }),
+                    ...(enriched.changes === undefined ? {} : { changes: enriched.changes }),
+                  };
+                }
+              }
               yield* emitProviderEvent({ type: "turn_item.updated", driver, turnItem });
               return true;
             }
@@ -6977,8 +7039,81 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
               projectAsCommandExecution,
               inputVariant,
             });
+            if (
+              turnItem.type === "file_change" &&
+              turnItem.status === "completed" &&
+              previous?.status !== "completed" &&
+              turnItem.additions === undefined &&
+              turnItem.deletions === undefined &&
+              flavor.enrichFileChange !== undefined
+            ) {
+              const enriched = yield* flavor
+                .enrichFileChange({ sessionId: context.nativeThreadId, toolCall, item: turnItem })
+                .pipe(Effect.orElseSucceed(() => undefined));
+              if (enriched !== undefined) {
+                turnItem = {
+                  ...turnItem,
+                  ...(enriched.fileName === undefined ? {} : { fileName: enriched.fileName }),
+                  ...(enriched.additions === undefined ? {} : { additions: enriched.additions }),
+                  ...(enriched.deletions === undefined ? {} : { deletions: enriched.deletions }),
+                  ...(enriched.diffStr === undefined ? {} : { diffStr: enriched.diffStr }),
+                  ...(enriched.changes === undefined ? {} : { changes: enriched.changes }),
+                };
+              }
+            }
+          }
+          if (
+            turnItem.type === "command_execution" &&
+            previous === undefined &&
+            status !== "completed" &&
+            status !== "failed" &&
+            flavor.onCommandStart !== undefined
+          ) {
+            yield* flavor
+              .onCommandStart({
+                sessionId: context.nativeThreadId,
+                toolCall,
+                cwd: context.input.runtimePolicy.cwd ?? undefined,
+              })
+              .pipe(Effect.ignore);
           }
           yield* emitProviderEvent({ type: "turn_item.updated", driver, turnItem });
+          if (
+            turnItem.type === "command_execution" &&
+            status === "completed" &&
+            previous?.status !== "completed" &&
+            flavor.detectCommandFileDeletes !== undefined
+          ) {
+            const deletedFiles = yield* flavor
+              .detectCommandFileDeletes({
+                sessionId: context.nativeThreadId,
+                toolCall,
+                cwd: context.input.runtimePolicy.cwd ?? undefined,
+              })
+              .pipe(Effect.orElseSucceed(() => []));
+            for (const [index, deleted] of deletedFiles.entries()) {
+              const deletedNativeId = `${nativeItemId}:deleted:${index}`;
+              const deletedOrdinal = yield* resolveItemOrdinal(context, deletedNativeId);
+              const deletedTurnItem: OrchestrationV2TurnItem = {
+                ...base,
+                id: providerTurnItemId(deletedNativeId),
+                ordinal: deletedOrdinal,
+                type: "file_change",
+                status: "completed",
+                title: null,
+                fileName: deleted.fileName,
+                ...(deleted.additions === undefined ? {} : { additions: deleted.additions }),
+                ...(deleted.deletions === undefined ? {} : { deletions: deleted.deletions }),
+                ...(deleted.diffStr === undefined ? {} : { diffStr: deleted.diffStr }),
+                ...(deleted.changes === undefined ? {} : { changes: deleted.changes }),
+              };
+              yield* emitProviderEvent({
+                type: "turn_item.updated",
+                driver,
+                turnItem: deletedTurnItem,
+              });
+            }
+          }
           if (
             projectedStatus === undefined &&
             flavor.subagentsOutlivingPrompt !== undefined &&

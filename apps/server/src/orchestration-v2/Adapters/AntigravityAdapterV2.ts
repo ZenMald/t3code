@@ -43,6 +43,10 @@ import {
   readAntigravitySubagentTranscript,
 } from "../../provider/acp/AntigravityChildWork.ts";
 import { readAntigravityClientTextFile } from "../../provider/acp/AntigravityClientFiles.ts";
+import {
+  makeAntigravityFileTracker,
+  readAntigravityFileEdit,
+} from "../../provider/acp/AntigravityFileEdits.ts";
 import { watchAntigravityPromptOutcome } from "../../provider/acp/AntigravityTurnOutcome.ts";
 import {
   antigravityApprovalOptions,
@@ -165,6 +169,7 @@ export function makeAntigravityAcpAdapterFlavor(
   options: AntigravityAdapterV2Options & AntigravityFlavorServices,
 ): AcpAdapterV2Flavor {
   const { profileDirectory } = options;
+  const fileTracker = makeAntigravityFileTracker();
   const antigravityClientFileRoots = (cwd: string | null, extraRoots: ReadonlyArray<string>) => [
     ...(cwd === null ? [] : [cwd]),
     ...extraRoots,
@@ -364,7 +369,15 @@ export function makeAntigravityAcpAdapterFlavor(
           cwd,
           allowedRoots: antigravityClientFileRoots(cwd, extraRoots),
           request,
-        }),
+        }).pipe(
+          Effect.tap((response) =>
+            Effect.sync(() => {
+              if (request.line === undefined && request.limit === undefined) {
+                fileTracker.rememberRead(request.path, response.content, cwd ?? undefined);
+              }
+            }),
+          ),
+        ),
     },
     permissionDisposition: antigravityPermissionDisposition,
     approvalOptions: antigravityApprovalOptions,
@@ -379,6 +392,41 @@ export function makeAntigravityAcpAdapterFlavor(
     },
     extractElicitationForm: extractAntigravityElicitationForm,
     normalizeToolCall: normalizeAntigravityToolCall,
+    onCommandStart: ({ toolCall, cwd }) =>
+      Effect.sync(() =>
+        fileTracker.onCommandStart({
+          toolCallId: toolCall.toolCallId,
+          command: toolCall.command,
+          cwd: typeof toolCall.data.cwd === "string" ? toolCall.data.cwd : cwd,
+        }),
+      ),
+    detectCommandFileDeletes: ({ sessionId, toolCall, cwd }) =>
+      Effect.sync(() =>
+        fileTracker.detectCommandDeletes({
+          sessionId,
+          toolCallId: toolCall.toolCallId,
+          command: toolCall.command,
+          cwd: typeof toolCall.data.cwd === "string" ? toolCall.data.cwd : cwd,
+        }),
+      ),
+    ...(profileDirectory === undefined
+      ? {}
+      : {
+          enrichFileChange: ({ sessionId, toolCall }) =>
+            readAntigravityFileEdit({
+              profileDirectory,
+              sessionId,
+              toolCallId: toolCall.toolCallId,
+            }).pipe(
+              Effect.tap((record) =>
+                Effect.sync(() => {
+                  if (record?.postContent !== undefined) {
+                    fileTracker.rememberSessionFile(sessionId, record.fileName, record.postContent);
+                  }
+                }),
+              ),
+            ),
+        }),
     extractSubagentUpdate: extractAntigravitySubagentUpdate,
     supportsImagePrompts: true,
     compactViaAdvertisedCommand: true,

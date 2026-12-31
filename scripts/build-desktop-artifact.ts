@@ -3296,6 +3296,7 @@ const countPayloadFiles = Effect.fn("desktopArtifact.countPayloadFiles")(functio
     if (directory === undefined) break;
     const entries = yield* fs.readDirectory(directory);
     for (const entry of entries) {
+      if (entry === "server-compile-cache") continue;
       const entryPath = path.join(directory, entry);
       const stat = yield* fs.stat(entryPath);
       if (stat.type === "Directory") {

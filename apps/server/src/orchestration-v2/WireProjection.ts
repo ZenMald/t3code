@@ -26,6 +26,7 @@ import {
   omitToolOutputImageData,
   toolOutputImages,
 } from "@t3tools/shared/toolOutput";
+import { deriveFileChangeLineCounts } from "./fileChangeCounts.ts";
 
 // A checkpoint over vendored or generated trees can list 15k+ files; the card needs a prefix.
 const MAX_WIRE_CHECKPOINT_FILES = 200;
@@ -498,10 +499,13 @@ function projectTurnItemForWireBase(item: OrchestrationV2TurnItem): Orchestratio
       };
     }
     case "file_change": {
+      const derivedCounts = deriveFileChangeLineCounts(item);
       const { diffStr, oldStr: _old, newStr: _new, ...projected } = item;
+      const withCounts =
+        derivedCounts === undefined ? projected : { ...projected, ...derivedCounts };
       return item.status === "failed" && diffStr?.trim()
-        ? { ...projected, diffStr: truncateDetail(diffStr) }
-        : projected;
+        ? { ...withCounts, diffStr: truncateDetail(diffStr) }
+        : withCounts;
     }
     case "subagent":
       return {
