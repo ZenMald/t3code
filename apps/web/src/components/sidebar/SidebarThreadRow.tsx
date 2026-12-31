@@ -159,6 +159,7 @@ import { ActivityShimmerOverlay } from "../chat/TimelineRowParts";
 import { observeVisibleAnimation } from "~/lib/visibleAnimation";
 import { useThreadHasUnsentDraft } from "../../composerDraftStore";
 import { useThreadIntentPrefetch } from "./useThreadIntentPrefetch";
+import { resolveOutlineKeepLines } from "~/mods/compact-group-rows/compactOutlineKeepLines";
 
 // The fields thread rows show. Provider status pushes refresh `checkedAt`,
 // status and auth on every provider; leaving those out keeps each
@@ -557,10 +558,10 @@ export function sidebarCardHeightRem(input: {
   reservesWrappedTitle: boolean;
 }): number {
   return (
-    (16 +
-      20 +
-      (input.middleFolds ? 0 : 24) +
-      (input.bottomFolds ? 0 : input.titleLine === "bottom" ? 22 : 18) +
+    (8 +
+      18 +
+      (input.middleFolds ? 0 : 20) +
+      (input.bottomFolds ? 0 : input.titleLine === "bottom" ? 20 : 16) +
       (input.reservesWrappedTitle ? 20 : 0)) /
     16
   );
@@ -1713,7 +1714,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           titleLine: "middle",
           // The merged line keeps whenever any of the card's lines is kept. Outline rows always keep
           // it, so the provider icon stays under the title.
-          keepLines: props.layout.keepLines.length > 0 || variant === "outline" ? ["bottom"] : [],
+          keepLines: resolveOutlineKeepLines(props.layout),
           hasContent: (token) => nodeFor(token) !== null,
         }
       : {
@@ -1739,7 +1740,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     <div
       className={cn(
         // A kept line holds its height with nothing on it.
-        "mt-0.5 flex min-h-4 min-w-0 items-center gap-1.5 overflow-x-clip text-secondary-label text-xs",
+        "flex min-h-4 min-w-0 items-center gap-1.5 overflow-x-clip text-secondary-label text-xs",
         // Clipped across only: the line can be shorter than the badge's reach below the icon.
         LINE_BADGE_ROOM_CLASS_NAME,
         titleLine === "bottom" &&
@@ -2077,10 +2078,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       data-sidebar-section={props.section}
       {...sortableRootProps}
       {...(fileDropHandlers ?? {})}
-      // The hints are the rendered heights inside py-0.5. Revealing the open thread measures rows
+      // The hints are the rendered heights inside py-px. Revealing the open thread measures rows
       // that have not rendered yet, so a hint off by a pixel lands it a pixel short per row above.
       className={cn(
-        "list-none py-0.5 [content-visibility:auto]",
+        "list-none py-px [content-visibility:auto]",
         sortable?.isDragging && "relative z-20",
         props.dragInGroup && "ps-5",
       )}
@@ -2115,7 +2116,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             unstyled contents would overflow a fixed height onto the next card. */}
         <div
           className={cn(
-            "relative z-10 px-(--sidebar-row-content-inset) py-(--sidebar-content-inset)",
+            "relative z-10 px-(--sidebar-row-content-inset) py-1",
             titleGrows ? "min-h-(--sidebar-card-height)" : "h-(--sidebar-card-height)",
           )}
           style={{ "--sidebar-card-height": cardHeight } as CSSProperties}
@@ -2123,7 +2124,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           <div
             className={cn(
               "flex min-w-0 gap-1.5",
-              titleWraps && titleLine === "top" ? "h-10 items-start" : "h-5 items-center",
+              titleWraps && titleLine === "top" ? "h-10 items-start" : "h-4.5 items-center",
             )}
           >
             {/* Clipped, so a crowded line cannot push the status slot and its hover controls out of
@@ -2147,7 +2148,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             ) : (
               <span
                 className={cn(
-                  "group/sidebar-status-slot relative ml-auto flex h-5 shrink-0 items-stretch justify-end text-xs",
+                  "group/sidebar-status-slot relative ml-auto flex h-4.5 shrink-0 items-stretch justify-end text-xs",
                   props.sweepAction !== null && "hidden",
                   jumpHintLabel && JUMP_HINT_SLOT_CLASS_NAME,
                 )}
@@ -2244,13 +2245,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           {middleFolds ? null : (
             <div
               className={cn(
-                "mt-1 flex min-w-0 gap-1.5 overflow-hidden",
+                "mt-0.5 flex min-w-0 gap-1.5 overflow-hidden",
                 LINE_BADGE_ROOM_CLASS_NAME,
                 titleWraps && titleLine === "middle"
                   ? titleGrows
-                    ? "min-h-5 items-start"
+                    ? "min-h-4.5 items-start"
                     : "h-10 items-start"
-                  : "h-5 items-center",
+                  : "h-4.5 items-center",
               )}
             >
               {titleLineItems}
