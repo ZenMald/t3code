@@ -37,7 +37,7 @@ export const SEASONAL_THEMES: readonly SeasonalThemeDefinition[] = [
     dot: "#bae6fd",
     windowLabel: msg("Dec 1 - Feb 28"),
     description: msg(
-      "Drifting snow + accumulating composer snow cap + frosted ice-crystal corners.",
+      "Crystalline snowfall, accumulating composer snowbank with a periodic mini snowplow bulldozer, frosted pine drifts & hoarfrost corners.",
     ),
     darkAmbient: "radial-gradient(ellipse at 50% 100%, rgba(147, 197, 253, 0.16), transparent 72%)",
     lightAmbient: "radial-gradient(ellipse at 50% 100%, rgba(56, 189, 248, 0.16), transparent 72%)",
@@ -51,7 +51,7 @@ export const SEASONAL_THEMES: readonly SeasonalThemeDefinition[] = [
     dot: "#f9a8d4",
     windowLabel: msg("Mar 1 - May 31"),
     description: msg(
-      "Tumbling sakura petals + blossom petals resting on the composer + soft rose-mist corners.",
+      "Tumbling sakura petals, blooming composer cherry branch with occasional butterflies & songbirds, plus grassy flower drifts.",
     ),
     darkAmbient: "radial-gradient(ellipse at 50% 100%, rgba(244, 114, 182, 0.16), transparent 72%)",
     lightAmbient:
@@ -66,7 +66,7 @@ export const SEASONAL_THEMES: readonly SeasonalThemeDefinition[] = [
     dot: "#fde047",
     windowLabel: msg("Jun 1 - Aug 31"),
     description: msg(
-      "Warm sunbeams, gentle ocean waves & sandy beach with swaying palm silhouettes.",
+      "Sunlit coastal cove with lapping waves, swaying coconut palms, mini beach umbrella, scuttling crab & drifting sailboats.",
     ),
     darkAmbient:
       "radial-gradient(ellipse at 50% 100%, rgba(251, 191, 36, 0.20), rgba(14, 165, 233, 0.11) 52%, transparent 76%)",
@@ -82,7 +82,7 @@ export const SEASONAL_THEMES: readonly SeasonalThemeDefinition[] = [
     dot: "#fb923c",
     windowLabel: msg("Sep 1 - Nov 30"),
     description: msg(
-      "Swaying maple & oak leaves + fallen leaves nestled along the composer + warm copper vignette.",
+      "Crisp tumbling maple & oak leaves, cozy composer leaf pile with an acorn-hunting squirrel, swirling gusts & harvest mushrooms.",
     ),
     darkAmbient: "radial-gradient(ellipse at 50% 100%, rgba(234, 88, 12, 0.18), transparent 72%)",
     lightAmbient: "radial-gradient(ellipse at 50% 100%, rgba(234, 88, 12, 0.15), transparent 72%)",
@@ -96,7 +96,7 @@ export const SEASONAL_THEMES: readonly SeasonalThemeDefinition[] = [
     dot: "#fcd34d",
     windowLabel: msg("Dec 30 - Jan 2"),
     description: msg(
-      "Champagne sparkles & gentle distant firework bursts + metallic gold confetti trim.",
+      "Multi-stage midnight fireworks, golden Art Deco bunting, champagne confetti bursts & illuminated skyline silhouettes.",
     ),
     darkAmbient: "radial-gradient(ellipse at 50% 100%, rgba(251, 191, 36, 0.18), transparent 72%)",
     lightAmbient: "radial-gradient(ellipse at 50% 100%, rgba(217, 119, 6, 0.15), transparent 72%)",
@@ -110,7 +110,7 @@ export const SEASONAL_THEMES: readonly SeasonalThemeDefinition[] = [
     dot: "#fb7185",
     windowLabel: msg("Feb 12 - Feb 15"),
     description: msg(
-      "Soft rising hearts & rose petals + satin rose-pink rim + delicate corner shimmer.",
+      "Floating hearts & rose petals, intertwined rose-vine composer garland, winged love letters, Cupid arrows & glowing streetlamps.",
     ),
     darkAmbient: "radial-gradient(ellipse at 50% 100%, rgba(244, 63, 94, 0.18), transparent 72%)",
     lightAmbient: "radial-gradient(ellipse at 50% 100%, rgba(244, 63, 94, 0.15), transparent 72%)",
@@ -124,7 +124,7 @@ export const SEASONAL_THEMES: readonly SeasonalThemeDefinition[] = [
     dot: "#ef4444",
     windowLabel: msg("Jan/Feb, 15 days"),
     description: msg(
-      "Floating glowing paper lanterns & gold dust + vermilion-gold filigree composer trim.",
+      "Glowing Kongming sky lanterns, swaying palace lanterns on the composer shoulders, undulating golden dragon & misty pagodas.",
     ),
     darkAmbient: "radial-gradient(ellipse at 50% 100%, rgba(220, 38, 38, 0.20), transparent 72%)",
     lightAmbient: "radial-gradient(ellipse at 50% 100%, rgba(220, 38, 38, 0.15), transparent 72%)",
@@ -138,7 +138,7 @@ export const SEASONAL_THEMES: readonly SeasonalThemeDefinition[] = [
     dot: "#a855f7",
     windowLabel: msg("Oct 25 - Nov 1"),
     description: msg(
-      "Eerie violet-amber embers & fluttering bats + cobweb composer corners + pumpkin rim.",
+      "Independent swooping bats, glowing carved jack-o'-lanterns & perched cat, peeking ghost, broomstick witch & lacy cobweb corners.",
     ),
     darkAmbient:
       "radial-gradient(ellipse at 50% 100%, rgba(168, 85, 247, 0.20), rgba(249, 115, 22, 0.08) 55%, transparent 78%)",
@@ -153,7 +153,7 @@ export const SEASONAL_THEMES: readonly SeasonalThemeDefinition[] = [
     dot: "#f59e0b",
     windowLabel: msg("Oct/Nov, 5 days"),
     description: msg(
-      "Floating warm diya sparks & golden rangoli dust + glowing marigold-gold composer border.",
+      "Flickering clay diyas & marigold toran garland draped across the composer, glowing rangoli lotus patterns & golden sparklers.",
     ),
     darkAmbient:
       "radial-gradient(ellipse at 50% 100%, rgba(245, 158, 11, 0.22), rgba(217, 70, 239, 0.07) 55%, transparent 78%)",
@@ -168,7 +168,7 @@ export const SEASONAL_THEMES: readonly SeasonalThemeDefinition[] = [
     dot: "#22c55e",
     windowLabel: msg("Dec 15 - Dec 26"),
     description: msg(
-      "Soft snowfall + twinkling fairy-light string draped over the composer + frosted pine corners.",
+      "Snowfall, seamless evergreen fairy-light garland wrapped cleanly around composer shoulders, random North Pole candy sign & Santa's sleigh.",
     ),
     darkAmbient:
       "radial-gradient(ellipse at 50% 100%, rgba(34, 197, 94, 0.15), rgba(239, 68, 68, 0.07) 55%, transparent 75%)",

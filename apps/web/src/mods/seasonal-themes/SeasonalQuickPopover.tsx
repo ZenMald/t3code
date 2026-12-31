@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { useGT, useMessages } from "gt-react";
-import { EyeOffIcon, PaletteIcon, RotateCcwIcon } from "lucide-react";
+import { DicesIcon, EyeOffIcon, PaletteIcon, RotateCcwIcon } from "lucide-react";
 import { Popover, PopoverPopup, PopoverTrigger } from "../../components/ui/popover";
 import { Switch } from "../../components/ui/switch";
 import {
@@ -93,6 +93,19 @@ export function SeasonalQuickPopover() {
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-foreground">{gt`Seasonal theme`}</span>
               <div className="flex items-center gap-1">
+                {preference !== "off" ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      window.dispatchEvent(new CustomEvent("t3code:seasonal-trigger-event"))
+                    }
+                    aria-label={gt`Trigger a random seasonal event`}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 text-2xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  >
+                    <DicesIcon className="size-3" />
+                    <span>{gt`Event`}</span>
+                  </button>
+                ) : null}
                 {hasCustomTuning ? (
                   <button
                     type="button"
