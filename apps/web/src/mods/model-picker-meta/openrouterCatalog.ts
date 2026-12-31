@@ -6,6 +6,8 @@ export interface OpenRouterModelMeta {
   readonly completionPerM: number | null;
   readonly created: number | null;
   readonly contextLength: number | null;
+  readonly toolCapable?: boolean;
+  readonly supportsReasoning?: boolean;
 }
 
 interface CachedCatalog {
@@ -13,12 +15,15 @@ interface CachedCatalog {
   readonly byId: Record<string, OpenRouterModelMeta>;
 }
 
-const STORAGE_KEY = "t3mod:openrouter-model-meta:v1";
+const STORAGE_KEY = "t3mod:openrouter-model-meta:v3";
 const CACHE_TTL_MS = 12 * 60 * 60 * 1000;
 const OPENROUTER_MODELS_URL = "https://openrouter.ai/api/v1/models";
+const VARIANT_SUFFIX_RE = /:(?:batch|tee|nitro|floor|online|exacto)$/iu;
+const ISO_DATE_SNAPSHOT_RE = /-20\d{6}$/u;
 
 let catalogById: Record<string, OpenRouterModelMeta> = {};
 let byShortSlug: Map<string, OpenRouterModelMeta> = new Map();
+let liveToolModels: ReadonlyArray<OpenRouterModelMeta> = [];
 let version = 0;
 let initialized = false;
 let fetchInFlight = false;
@@ -56,6 +61,23 @@ function rebuildIndexes(byId: Record<string, OpenRouterModelMeta>) {
     }
   }
   byShortSlug = nextShort;
+
+  const toolCandidates: OpenRouterModelMeta[] = [];
+  for (const entry of Object.values(byId)) {
+    if (!entry.toolCapable) continue;
+    if (entry.id.startsWith("~")) continue;
+    if (VARIANT_SUFFIX_RE.test(entry.id)) continue;
+    if (ISO_DATE_SNAPSHOT_RE.test(entry.id)) {
+      const undatedLower = entry.id.replace(ISO_DATE_SNAPSHOT_RE, "").toLowerCase();
+      if (byId[undatedLower]) continue;
+    }
+    toolCandidates.push(entry);
+  }
+  toolCandidates.sort((a, b) => {
+    const createdDiff = (b.created ?? 0) - (a.created ?? 0);
+    return createdDiff !== 0 ? createdDiff : a.id.localeCompare(b.id);
+  });
+  liveToolModels = toolCandidates;
 }
 
 function parsePerMillion(raw: unknown): number | null {
@@ -123,12 +145,29 @@ async function fetchOpenRouterCatalog(): Promise<void> {
           ? item.context_length
           : null;
 
+      const supportedParams = Array.isArray(item.supported_parameters)
+        ? item.supported_parameters
+        : null;
+      const supportsTools = supportedParams !== null && supportedParams.includes("tools");
+      const supportsReasoning =
+        supportedParams !== null &&
+        (supportedParams.includes("reasoning") || supportedParams.includes("include_reasoning"));
+      const arch =
+        typeof item.architecture === "object" && item.architecture !== null
+          ? (item.architecture as Record<string, unknown>)
+          : null;
+      const outputModalities =
+        arch && Array.isArray(arch.output_modalities) ? arch.output_modalities : null;
+      const outputsText = outputModalities === null || outputModalities.includes("text");
+
       nextById[id.toLowerCase()] = {
         id,
         promptPerM: pricing ? parsePerMillion(pricing.prompt) : null,
         completionPerM: pricing ? parsePerMillion(pricing.completion) : null,
         created,
         contextLength,
+        toolCapable: supportsTools && outputsText,
+        supportsReasoning,
       };
     }
 
@@ -168,9 +207,9 @@ function getSnapshot(): number {
 
 function stripProviderPrefix(slug: string): string {
   const trimmed = slug.trim();
-  // Hermes ACP encodes models as `openrouter:anthropic/claude-opus-5.5` or `custom:foo:org/model`.
+  // Hermes ACP uses `openrouter:org/model`, OpenCode uses `openrouter/org/model`.
   const lower = trimmed.toLowerCase();
-  if (lower.startsWith("openrouter:")) {
+  if (lower.startsWith("openrouter:") || lower.startsWith("openrouter/")) {
     return trimmed.slice("openrouter:".length);
   }
   if (lower.startsWith("custom:")) {
@@ -206,4 +245,9 @@ export function lookupOpenRouterModelMeta(slug: string): OpenRouterModelMeta | n
 export function useOpenRouterModelMeta(slug: string): OpenRouterModelMeta | null {
   useSyncExternalStore(subscribe, getSnapshot, () => 0);
   return lookupOpenRouterModelMeta(slug);
+}
+
+export function useOpenRouterLiveToolModels(): ReadonlyArray<OpenRouterModelMeta> {
+  useSyncExternalStore(subscribe, getSnapshot, () => 0);
+  return liveToolModels;
 }

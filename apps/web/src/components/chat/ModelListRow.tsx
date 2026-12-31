@@ -18,6 +18,8 @@ export const ModelListRow = memo(function ModelListRow(props: {
   slug: string;
   name: string;
   subProvider?: string | undefined;
+  hideOrg?: boolean | undefined;
+  currentEffort?: string | null | undefined;
   instanceId: ProviderInstanceId;
   driverKind: ProviderDriverKind;
   providerDisplayName: string;
@@ -74,9 +76,14 @@ export const ModelListRow = memo(function ModelListRow(props: {
           slug={props.slug}
           displayName={getDisplayModelName(model)}
           providerDisplayName={props.providerDisplayName}
+          hideOrg={props.hideOrg}
+          currentEffort={props.currentEffort}
         />
         {props.isSelected ? <CheckIcon className="size-3.5 shrink-0" aria-hidden="true" /> : null}
-        {props.subProvider ? (
+        {props.subProvider &&
+        !props.hideOrg &&
+        !props.slug.toLowerCase().startsWith("openrouter:") &&
+        !props.slug.toLowerCase().startsWith("openrouter/") ? (
           <span className="min-w-0 shrink truncate text-xs text-muted-foreground/70">
             {props.subProvider}
           </span>

@@ -1,3 +1,4 @@
+import { formatAaEffortBreakdown, formatAaTaskCost, type AaModelScore } from "./aaScores";
 import type { OpenRouterModelMeta } from "./openrouterCatalog";
 
 export interface ParsedPickerLabel {
@@ -100,7 +101,12 @@ export function formatContextLength(tokens: number | null): string | null {
   return `${Math.round(tokens / 1_000)}k ctx`;
 }
 
-export function buildModelTooltip(fullLabel: string, meta: OpenRouterModelMeta | null): string {
+export function buildModelTooltip(
+  fullLabel: string,
+  meta: OpenRouterModelMeta | null,
+  aa: AaModelScore | null = null,
+  slug?: string,
+): string {
   const lines = [fullLabel];
   if (meta) {
     const detailParts: string[] = [];
@@ -112,6 +118,23 @@ export function buildModelTooltip(fullLabel: string, meta: OpenRouterModelMeta |
     if (iso) detailParts.push(`Released ${iso}`);
     if (detailParts.length > 0) {
       lines.push(detailParts.join(" · "));
+    }
+  }
+  if (aa) {
+    const aaParts: string[] = [];
+    if (aa.iq !== undefined) aaParts.push(`AA Intelligence ${aa.iq}`);
+    if (aa.coding !== undefined) aaParts.push(`Coding ${aa.coding}`);
+    if (aa.agentic !== undefined) aaParts.push(`Agentic ${aa.agentic}`);
+    const taskCost = formatAaTaskCost(aa.costPerTask);
+    if (taskCost) aaParts.push(`${taskCost}/task`);
+    if (aaParts.length > 0) {
+      lines.push(aaParts.join(" · "));
+    }
+  }
+  if (slug) {
+    const effortLine = formatAaEffortBreakdown(slug);
+    if (effortLine) {
+      lines.push(effortLine);
     }
   }
   return lines.join("\n");

@@ -14,6 +14,11 @@ import { type KeyboardEvent, type ReactNode, use, useRef, useState } from "react
 import { m, type MessageResolver } from "~/i18n/messages";
 import { cn } from "~/lib/utils";
 import {
+  formatAaEffortBadge,
+  lookupAaScoreForEffort,
+  useAaScoresVersion,
+} from "~/mods/model-picker-meta/aaScores";
+import {
   Menu,
   MenuPopup,
   MenuRadioGroup,
@@ -88,10 +93,10 @@ export function describeComposerEffort(
   effortDisplay: EffortDisplay,
   size: ComposerControlSize,
   resolve: MessageResolver = m,
-): { suffix: ReactNode; detail: string | null } {
-  if (!traits) return { suffix: null, detail: null };
+): { suffix: ReactNode; detail: string | null; currentEffort: string | null } {
+  if (!traits) return { suffix: null, detail: null, currentEffort: null };
   const visibility = getTraitsSectionVisibility({ ...traits, resolve });
-  if (!visibility.hasAnyControls) return { suffix: null, detail: null };
+  if (!visibility.hasAnyControls) return { suffix: null, detail: null, currentEffort: null };
   const modelSelection =
     traits.instanceId && traits.model
       ? { instanceId: traits.instanceId, model: traits.model, options: traits.modelOptions ?? [] }
@@ -112,15 +117,13 @@ export function describeComposerEffort(
     columnControls(visibility.selectDescriptors, visibility.booleanDescriptors).effort
       ?.descriptor ?? null;
   const ultrathink = visibility.ultrathinkPromptControlled && reasoning === primary;
-  const glyph =
+  const currentEffort =
     reasoning?.type === "select"
-      ? resolveEffortGlyph(
-          reasoning,
-          ultrathink
-            ? "ultrathink"
-            : getDescriptorStringValue(reasoning, modelSelection, traits.reportedModelSelection),
-        )
+      ? ultrathink
+        ? "ultrathink"
+        : getDescriptorStringValue(reasoning, modelSelection, traits.reportedModelSelection)
       : null;
+  const glyph = reasoning?.type === "select" ? resolveEffortGlyph(reasoning, currentEffort) : null;
   // Workflow levels such as Ultracode always show their name; the setting names every level.
   const word = glyph
     ? (glyph.special ?? (effortDisplay === "label" ? glyph.label : null))
@@ -147,9 +150,10 @@ export function describeComposerEffort(
       traits.reportedModelSelection,
     );
   if (!word && !glyph && !fast && !display.ultracode && !contextWindow)
-    return { suffix: null, detail: display.label };
+    return { suffix: null, detail: display.label, currentEffort };
   return {
     detail: display.label,
+    currentEffort,
     suffix: (
       <span
         className={cn(
@@ -192,6 +196,7 @@ function ColumnRow(props: {
   label: string;
   /** Shown on hover; the column is too narrow to print it under the label. */
   description?: string | undefined;
+  badge?: string | undefined;
   selected: boolean;
   /** The column's one tab stop: the selected level, else the first when none shows as selected. */
   tabStop: boolean;
@@ -216,17 +221,24 @@ function ColumnRow(props: {
   const content = (
     <>
       <span className="min-w-0 flex-1 truncate">{props.label}</span>
+      {props.badge ? (
+        <span className="shrink-0 text-2xs text-muted-foreground/75 tabular-nums">
+          {props.badge}
+        </span>
+      ) : null}
       {props.selected ? (
         <>
           {props.isDefault ? (
             <span className="sr-only">{gt({ context: "marks the default option" })`Default`}</span>
           ) : null}
-          <CheckIcon aria-hidden="true" className="size-3.5" />
+          <CheckIcon aria-hidden="true" className="size-3.5 shrink-0" />
         </>
       ) : props.isDefault ? (
         <span className="text-muted-foreground/70 text-xs">
           {gt({ context: "marks the default option" })`Default`}
         </span>
+      ) : props.badge ? (
+        <span aria-hidden="true" className="size-3.5 shrink-0" />
       ) : null}
     </>
   );
@@ -297,7 +309,14 @@ function EffortLevels(props: { traits: TraitsSelectionInput }) {
     effort?.descriptor.id === traits.primarySelectDescriptor?.id && traits.ultrathinkInBodyText;
   return (
     <>
-      {effort ? <EffortRows control={effort} traits={traits} locked={locked} /> : null}
+      {effort ? (
+        <EffortRows
+          control={effort}
+          traits={traits}
+          locked={locked}
+          modelSlug={props.traits.model}
+        />
+      ) : null}
       {others.length > 0 ? (
         <div
           className={cn("flex flex-col gap-0.5", effort && "mt-1 border-t border-border/70 pt-1")}
@@ -327,9 +346,15 @@ function EffortLevels(props: { traits: TraitsSelectionInput }) {
 
 type TraitsSelection = ReturnType<typeof useTraitsSelection>;
 
-function EffortRows(props: { control: ColumnControl; traits: TraitsSelection; locked: boolean }) {
+function EffortRows(props: {
+  control: ColumnControl;
+  traits: TraitsSelection;
+  locked: boolean;
+  modelSlug?: string | null | undefined;
+}) {
   const gt = useGT();
   const messages = useMessages();
+  useAaScoresVersion();
   const { control, traits } = props;
   const { descriptor } = control;
   if (control.kind === "boolean") {
@@ -361,18 +386,24 @@ function EffortRows(props: { control: ColumnControl; traits: TraitsSelection; lo
           {messages(ULTRATHINK_IN_BODY_NOTE)}
         </div>
       ) : null}
-      {choices.map((option, index) => (
-        <ColumnRow
-          key={option.id}
-          label={option.label}
-          selected={option.id === value}
-          tabStop={shown ? option.id === value : index === 0}
-          description={option.description}
-          isDefault={option.isDefault}
-          disabled={locked}
-          onPick={() => traits.changeSelect(control.descriptor, option.id)}
-        />
-      ))}
+      {choices.map((option, index) => {
+        const aaScore =
+          lookupAaScoreForEffort(props.modelSlug, option.id) ??
+          lookupAaScoreForEffort(props.modelSlug, option.label);
+        return (
+          <ColumnRow
+            key={option.id}
+            label={option.label}
+            badge={formatAaEffortBadge(aaScore)}
+            selected={option.id === value}
+            tabStop={shown ? option.id === value : index === 0}
+            description={option.description}
+            isDefault={option.isDefault}
+            disabled={locked}
+            onPick={() => traits.changeSelect(control.descriptor, option.id)}
+          />
+        );
+      })}
     </div>
   );
 }
