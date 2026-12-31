@@ -29,6 +29,8 @@ import {
   ComposerPickerFooter,
   describeComposerEffort,
 } from "./ComposerModelEffort";
+import { AgyOrchestratorPickerColumn } from "../../mods/agy-orchestrator-settings/AgyOrchestratorPickerColumn";
+import { isAgyOrchestratorSelection } from "../../mods/agy-orchestrator-settings/modelOptions";
 import type { useComposerProviderModel } from "./useComposerProviderModel";
 import { resolveComposerControlsOwnership } from "./composerControlsOwnership";
 
@@ -227,7 +229,18 @@ export function ComposerControlsBar(props: {
       triggerShortcuts={
         pickerOwnsModeShortcut ? "composer.effort composer.mode" : "composer.effort"
       }
-      effortColumn={<ComposerEffortColumn traits={traitsInput} />}
+      effortColumn={
+        isAgyOrchestratorSelection(selectedProvider, selectedModel, selectedProviderModels) ? (
+          <AgyOrchestratorPickerColumn
+            environmentId={environmentId}
+            instanceId={selectedInstanceId}
+            driver={selectedProvider}
+            liveModels={selectedProviderModels}
+          />
+        ) : (
+          <ComposerEffortColumn traits={traitsInput} />
+        )
+      }
       footer={
         <ComposerPickerFooter
           traits={traitsInput}

@@ -561,14 +561,31 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
           gcpProject: "proj",
           gcpLocation: "us-central1",
         },
+        orchestrator: {
+          planner: "  Gemini Neon (Medium)  ",
+          executor: "  Gemini Helium (High)  ",
+        },
       });
       const settingsPath = path.join(profile.acpDirectory, "settings.json");
       const first = yield* fs.readFileString(settingsPath);
       expect(decodeJson(first)).toEqual({
         auth: { type: "agent-platform" },
         gcp: { project: "proj", location: "us-central1" },
+        orchestrator: {
+          planner: "Gemini Neon (Medium)",
+          executor: "Gemini Helium (High)",
+        },
       });
       expect(first).not.toContain("vertex-secret");
+
+      yield* prepareAntigravityProfile({
+        profileDirectory: temporaryDirectory,
+        orchestrator: { executor: "Gemini Helium (High)" },
+      });
+      expect(decodeJson(yield* fs.readFileString(settingsPath))).toEqual({
+        auth: { type: "oauth-personal" },
+        orchestrator: { executor: "Gemini Helium (High)" },
+      });
 
       yield* prepareAntigravityProfile({ profileDirectory: temporaryDirectory });
       expect(decodeJson(yield* fs.readFileString(settingsPath))).toEqual({

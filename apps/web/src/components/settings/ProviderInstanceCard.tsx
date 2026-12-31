@@ -65,6 +65,7 @@ import {
 import { ProviderModelsSection } from "./ProviderModelsSection";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { ProviderAccentColorPicker } from "./ProviderAccentColorPicker";
+import { AgyOrchestratorSettingsSection } from "../../mods/agy-orchestrator-settings/AgyOrchestratorSettingsSection";
 import { RedactedSensitiveText } from "./RedactedSensitiveText";
 import { PROVIDER_PRESENTATION } from "../usage/usageProviders";
 import { UsageAccessReads } from "../usage/UsageAccessReads";
@@ -1571,6 +1572,15 @@ export function ProviderInstanceCard({
           provider={liveProvider}
           projects={acpProjects}
           readOnly={readOnly}
+        />
+      ) : null}
+
+      {instance.driver === "antigravity" ? (
+        <AgyOrchestratorSettingsSection
+          config={instance.config}
+          liveProvider={liveProvider}
+          readOnly={readOnly}
+          onChange={updateConfig}
         />
       ) : null}
 

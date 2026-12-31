@@ -47,6 +47,12 @@ const ProfileSettingsFile = Schema.Struct({
       location: Schema.optional(Schema.String),
     }),
   ),
+  orchestrator: Schema.optional(
+    Schema.Struct({
+      planner: Schema.optional(Schema.String),
+      executor: Schema.optional(Schema.String),
+    }),
+  ),
 });
 const encodeProfileSettings = Schema.encodeSync(Schema.fromJsonString(ProfileSettingsFile));
 const isAcpRequestError = Schema.is(AcpErrors.AcpRequestError);
@@ -142,14 +148,29 @@ export function antigravityAuthConfigIssue(auth: AntigravityAuthConfig): string 
  * `auth.type` names the selected method so a native logout clears only that method's credentials
  * instead of every stored token. Never holds a credential.
  */
-function antigravityProfileSettings(auth: AntigravityAuthConfig): string {
+export interface AntigravityOrchestratorConfig {
+  readonly planner?: string;
+  readonly executor?: string;
+}
+
+function antigravityProfileSettings(
+  auth: AntigravityAuthConfig,
+  orchestratorConfig?: AntigravityOrchestratorConfig,
+): string {
   const gcp = {
     ...(auth.gcpProject ? { project: auth.gcpProject } : {}),
     ...(auth.gcpLocation ? { location: auth.gcpLocation } : {}),
   };
+  const planner = orchestratorConfig?.planner?.trim();
+  const executor = orchestratorConfig?.executor?.trim();
+  const orchestrator = {
+    ...(planner ? { planner } : {}),
+    ...(executor ? { executor } : {}),
+  };
   return `${encodeProfileSettings({
     auth: { type: auth.authMethod },
     ...(Object.keys(gcp).length > 0 ? { gcp } : {}),
+    ...(Object.keys(orchestrator).length > 0 ? { orchestrator } : {}),
   })}\n`;
 }
 
@@ -452,6 +473,7 @@ export const prepareAntigravityProfile = Effect.fn("prepareAntigravityProfile")(
   readonly runtimeExecutablePath?: string;
   readonly platform?: NodeJS.Platform;
   readonly auth?: AntigravityAuthConfig;
+  readonly orchestrator?: AntigravityOrchestratorConfig;
   readonly userHome?: string;
 }) {
   const auth = input.auth ?? ANTIGRAVITY_PERSONAL_AUTH;
@@ -563,7 +585,10 @@ export const prepareAntigravityProfile = Effect.fn("prepareAntigravityProfile")(
     }
   }
   yield* fs
-    .writeFileString(path.join(acpDirectory, "settings.json"), antigravityProfileSettings(auth))
+    .writeFileString(
+      path.join(acpDirectory, "settings.json"),
+      antigravityProfileSettings(auth, input.orchestrator),
+    )
     .pipe(
       Effect.mapError(() =>
         authSupportError("The Antigravity profile settings could not be written."),
