@@ -12,6 +12,7 @@ import {
   shouldShowInstanceBadge,
   type ProviderInstanceEntry,
 } from "../../providerInstances";
+import { useHarnessRailDnd, type DndItemBindings } from "~/mods/picker-dnd-order/usePickerDnd";
 
 function describeUnavailableInstance(
   entry: ProviderInstanceEntry,
@@ -60,6 +61,7 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
   messageResolver: MessageResolver;
   onSelectInstance: (instanceId: ProviderInstanceId | "favorites") => void;
   setHoveredInstanceId: Dispatch<SetStateAction<ProviderInstanceId | null>>;
+  dnd?: DndItemBindings | undefined;
 }) {
   const isUnavailable = !isProviderInstancePickerReady(props.entry);
   const isContextDisabled = props.disabledInstanceIds?.has(props.entry.instanceId) ?? false;
@@ -123,7 +125,31 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
   const trigger = isDisabled ? <span className="relative block w-full">{button}</span> : button;
 
   return (
-    <div className="relative w-full" data-model-picker-provider={props.entry.instanceId}>
+    <div
+      className={cn(
+        "relative w-full transition-transform duration-100",
+        props.dnd?.isDragging && "opacity-30",
+        props.dnd?.dropIndicator === "before" && "translate-y-0.5",
+        props.dnd?.dropIndicator === "after" && "-translate-y-0.5",
+      )}
+      data-model-picker-provider={props.entry.instanceId}
+      data-picker-dnd-group={props.dnd?.["data-picker-dnd-group"]}
+      data-picker-dnd-id={props.dnd?.["data-picker-dnd-id"]}
+      onPointerDown={props.dnd?.onPointerDown}
+      onClickCapture={props.dnd?.onClickCapture}
+    >
+      {props.dnd?.dropIndicator ? (
+        <div
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute inset-x-1 z-50 flex items-center",
+            props.dnd.dropIndicator === "before" ? "-top-0.75" : "-bottom-0.75",
+          )}
+        >
+          <span className="size-1.5 shrink-0 rounded-full bg-primary" />
+          <span className="h-0.5 flex-1 rounded-full bg-primary" />
+        </div>
+      ) : null}
       <Tooltip>
         <TooltipTrigger render={trigger} />
         <TooltipPopup
@@ -152,6 +178,9 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
 }) {
   const m = useMessages();
   const showFavorites = props.showFavorites ?? true;
+  const { getItemBindings } = useHarnessRailDnd(
+    props.instanceEntries.map((entry) => entry.instanceId),
+  );
   const [hoveredInstanceId, setHoveredInstanceId] = useState<ProviderInstanceId | null>(null);
   const sidebarContentRef = useRef<HTMLDivElement>(null);
   const [selectedIndicatorTop, setSelectedIndicatorTop] = useState<number | null>(null);
@@ -243,6 +272,7 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
               messageResolver={m}
               onSelectInstance={props.onSelectInstance}
               setHoveredInstanceId={setHoveredInstanceId}
+              dnd={getItemBindings(entry.instanceId)}
             />
           ))}
         </div>

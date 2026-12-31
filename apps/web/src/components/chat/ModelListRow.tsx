@@ -1,7 +1,7 @@
 import { type ProviderDriverKind, type ProviderInstanceId } from "@t3tools/contracts";
 import { T, useGT } from "gt-react";
 import { memo } from "react";
-import { CheckIcon, StarIcon } from "lucide-react";
+import { CheckIcon, GripVerticalIcon, StarIcon } from "lucide-react";
 import { getDisplayModelName } from "./providerIconUtils";
 import { ComboboxItem } from "../ui/combobox";
 import { Button } from "../ui/button";
@@ -12,6 +12,7 @@ import { modelPickerModelKey } from "./modelPickerKeys";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { ModelRowLabel } from "~/mods/model-picker-meta/ModelRowMeta";
+import type { DndItemBindings } from "~/mods/picker-dnd-order/usePickerDnd";
 
 export const ModelListRow = memo(function ModelListRow(props: {
   index: number;
@@ -37,6 +38,7 @@ export const ModelListRow = memo(function ModelListRow(props: {
   jumpLabel?: string | null;
   disabledReason?: string | null;
   onToggleFavorite: (instanceId: ProviderInstanceId, slug: string) => void;
+  dnd?: DndItemBindings | undefined;
 }) {
   const gt = useGT();
   const model = {
@@ -52,12 +54,51 @@ export const ModelListRow = memo(function ModelListRow(props: {
       index={props.index}
       value={modelPickerModelKey(props.instanceId, props.slug)}
       disabled={Boolean(props.disabledReason)}
+      data-picker-dnd-group={props.dnd?.["data-picker-dnd-group"]}
+      data-picker-dnd-id={props.dnd?.["data-picker-dnd-id"]}
+      onPointerDown={props.dnd?.onPointerDown}
+      onClickCapture={props.dnd?.onClickCapture}
       className={cn(
         "group relative w-full !min-w-0 max-w-full cursor-pointer",
+        props.dnd?.dropIndicator === "before" && "translate-y-0.5",
+        props.dnd?.dropIndicator === "after" && "-translate-y-0.5",
         props.disabledReason &&
           "data-disabled:pointer-events-auto data-disabled:cursor-not-allowed",
       )}
     >
+      {props.dnd?.isDragging ? (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 rounded-sm border border-dashed border-border/80 bg-foreground/5"
+        />
+      ) : null}
+      {props.dnd?.dropIndicator ? (
+        <>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 rounded-sm bg-primary/10"
+          />
+          <div
+            aria-hidden="true"
+            className={cn(
+              "pointer-events-none absolute inset-x-1.5 z-50 flex items-center",
+              props.dnd.dropIndicator === "before" ? "-top-0.5" : "-bottom-0.5",
+            )}
+          >
+            <span className="size-1.5 shrink-0 rounded-full bg-primary" />
+            <span className="h-0.5 flex-1 rounded-full bg-primary" />
+          </div>
+        </>
+      ) : null}
+      {props.dnd?.draggable ? (
+        <GripVerticalIcon
+          aria-hidden="true"
+          className={cn(
+            "-ms-1.5 -me-0.5 size-3.5 shrink-0 cursor-grab text-muted-foreground/45 opacity-0 transition-opacity group-hover:opacity-100 group-data-highlighted:opacity-70",
+            props.dnd.isDragging && "opacity-30",
+          )}
+        />
+      ) : null}
       {/* One row shape in every tab: the logo names the provider, so Favorites needs no second line. */}
       <ProviderInstanceIcon
         driverKind={props.driverKind}
@@ -66,12 +107,17 @@ export const ModelListRow = memo(function ModelListRow(props: {
         acpRegistryAgentId={props.acpRegistryAgentId}
         acpRegistryIconUrl={props.acpRegistryIconUrl}
         showBadge={props.showInstanceBadge}
-        className="size-4"
+        className={cn("size-4", props.dnd?.isDragging && "opacity-30")}
         iconClassName="size-4"
         indicatorBackground="var(--popover)"
         badgeClassName="right-[-0.125rem] bottom-[-0.125rem] h-3 min-w-3 px-0.5 text-5xs"
       />
-      <div className="flex min-w-0 flex-1 items-center gap-2 text-left">
+      <div
+        className={cn(
+          "flex min-w-0 flex-1 items-center gap-2 text-left",
+          props.dnd?.isDragging && "opacity-30",
+        )}
+      >
         <ModelRowLabel
           slug={props.slug}
           displayName={getDisplayModelName(model)}
